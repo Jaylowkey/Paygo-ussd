@@ -12,32 +12,36 @@ const END = (message) => `END ${message}`;
 function renderMenu(input) {
   const parts = String(input || '').split('*').filter(Boolean);
   if (parts.length === 0) {
-    return CON('Bem-vindo ao PayGo\\n1. Comprar recarga\\n2. Criar cartão virtual\\n3. Suporte');
+    return CON('Bem-vindo ao PayGo!\n1. Comprar recarga\n2. Criar cartão virtual\n3. Suporte');
   }
 
   if (parts[0] === '1' && parts.length === 1) {
-    return CON('Escolha a operadora\\n1. Vodacom\\n2. Movitel\\n0. Voltar');
+    return CON('Escolha a operadora\n1. Vodacom\n2. Movitel\n0. Voltar');
   }
   if (parts[0] === '1' && parts[1] === '0' && parts.length === 2) {
-    return CON('Bem-vindo ao PayGo\\n1. Comprar recarga\\n2. Criar cartão virtual\\n3. Suporte');
+    return CON('Bem-vindo ao PayGo!\n1. Comprar recarga\n2. Criar cartão virtual\n3. Suporte');
   }
   if (parts[0] === '1' && parts.length === 2 && ['1','2'].includes(parts[1])) {
-    return CON(`Recarga ${parts[1] === '1' ? 'Vodacom' : 'Movitel'}\\nIntroduza o número de destino:`);
+    return CON(`Recarga ${parts[1] === '1' ? 'Vodacom' : 'Movitel'}\nIntroduza o número de destino:`);
   }
   if (parts[0] === '1' && parts.length === 3 && ['1','2'].includes(parts[1])) {
-    if (!/^8[2-7]\\d{7}$/.test(parts[2])) return CON('Número inválido. Introduza um número moçambicano válido:');
-    return CON('Escolha o valor em MT\\n1. 50 MT\\n2. 100 MT\\n3. 200 MT\\n4. Outro valor');
+    if (!/^8[2-7]\d{7}$/.test(parts[2])) {
+      return CON('Número inválido. Introduza um número moçambicano válido (9 dígitos):');
+    }
+    return CON('Escolha o valor em MT\n1. 50 MT\n2. 100 MT\n3. 200 MT\n4. Outro valor');
   }
   if (parts[0] === '1' && parts.length === 4 && ['1','2'].includes(parts[1])) {
     if (parts[3] === '4') return CON('Introduza o valor em MT (10 a 5000):');
     const amounts = { '1': 50, '2': 100, '3': 200 };
     if (!amounts[parts[3]]) return END('Opção inválida.');
-    return CON(`Valor: ${amounts[parts[3]]} MT\\n1. M-Pesa\\n2. e-Mola\\n0. Cancelar`);
+    return CON(`Valor: ${amounts[parts[3]]} MT\n1. M-Pesa\n2. e-Mola\n0. Cancelar`);
   }
   if (parts[0] === '1' && parts.length === 5 && parts[3] === '4') {
     const amount = Number(parts[4]);
-    if (!Number.isInteger(amount) || amount < 10 || amount > 5000) return CON('Valor inválido. Introduza um valor entre 10 e 5000 MT:');
-    return CON(`Valor: ${amount} MT\\n1. M-Pesa\\n2. e-Mola\\n0. Cancelar`);
+    if (!Number.isInteger(amount) || amount < 10 || amount > 5000) {
+      return CON('Valor inválido. Introduza um valor entre 10 e 5000 MT:');
+    }
+    return CON(`Valor: ${amount} MT\n1. M-Pesa\n2. e-Mola\n0. Cancelar`);
   }
   if (parts[0] === '1' && ((parts.length === 5 && parts[3] !== '4') || (parts.length === 6 && parts[3] === '4'))) {
     const method = parts.at(-1);
@@ -45,10 +49,10 @@ function renderMenu(input) {
     if (!['1','2'].includes(method)) return END('Opção inválida.');
     return END('O menu está em testes. Pagamentos e entrega de recargas ainda não estão ativados. Não efectue pagamentos por esta sessão.');
   }
-  if (parts[0] === '2') {
+  if (parts[0] === '2' && parts.length === 1) {
     return END('Para criar o teu cartão virtual, contacta o PayGo: 880009963.');
   }
-  if (parts[0] === '3') {
+  if (parts[0] === '3' && parts.length === 1) {
     return END('Suporte PayGo: 880009963. Contacta-nos para assistência.');
   }
   return END('Opção inválida. Marca novamente *384*7552#.');
@@ -56,6 +60,9 @@ function renderMenu(input) {
 
 async function readForm(req) {
   if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') {
+    return Object.fromEntries(new URLSearchParams(req.body));
+  }
   const chunks = [];
   for await (const chunk of req) chunks.push(Buffer.from(chunk));
   return Object.fromEntries(new URLSearchParams(Buffer.concat(chunks).toString('utf8')));
